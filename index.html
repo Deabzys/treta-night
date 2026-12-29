@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>TRETA NIGHT</title>
+<meta name="description" content="Entra na sala! Party game pra jogar com a galera, direto no navegador.">
+<meta property="og:title" content="TRETA NIGHT">
+<meta property="og:description" content="Entra na sala! Abre no PC ou no celular, sem instalar nada.">
+<meta property="og:image" content="https://deabzys.github.io/treta-night/capa.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1b1430">
+<link rel="icon" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+<style>
+html,body{margin:0;height:100%;background:#1b1430;color:#fff2d8;overflow:hidden;touch-action:none;font:600 18px/1.45 "Trebuchet MS",Verdana,sans-serif;-webkit-user-select:none;user-select:none}
+#canvas{display:block;outline:none}
+#capa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;box-sizing:border-box;text-align:center;background:#1b1430}
+#capa img{width:min(420px,70vw,90vh);height:auto;image-rendering:pixelated}
+#barra{width:min(380px,76vw);height:18px;border:4px solid #0f0b1c;background:#372a5c;box-sizing:content-box}
+#barra i{display:block;height:100%;width:0;background:#ffb52e}
+#txt{max-width:34em;white-space:pre-line}
+#aviso{max-width:34em;font-size:15px;color:#cfc4ec}
+button{font:inherit;font-size:20px;padding:10px 22px;border:4px solid #0f0b1c;background:#ffb52e;color:#1b1430;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Seu navegador não abre jogos. Tente o Chrome.</canvas>
+<div id="capa">
+<img src="logo.png" alt="TRETA NIGHT">
+<div id="barra"><i></i></div>
+<div id="txt" role="status">Baixando o jogo...</div>
+<div id="aviso"></div>
+<button id="de_novo" hidden>Tentar de novo</button>
+</div>
+<script>
+// Quando a aba fica escondida o navegador congela o jogo. Se for a aba de quem criou a sala, todo
+// mundo travaria. Este relogio em segundo plano mantem o jogo andando.
+(()=>{const raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),q=new Map();let n=0,last=performance.now();
+window.requestAnimationFrame=cb=>{const id=++n,e={cb};q.set(id,e);e.r=raf(t=>{last=performance.now();if(q.delete(id))cb(t)});return id};
+window.cancelAnimationFrame=id=>{const e=q.get(id);if(e){caf(e.r);q.delete(id)}};
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'])));
+w.onmessage=()=>{if(document.hidden||performance.now()-last>300){const l=[...q.values()];q.clear();for(const e of l){caf(e.r);e.cb(performance.now())}}}}catch(e){}
+})();
+</script>
+<script>
+const V='v78ffd7bfc5/';   // pasta da versao (a publicacao troca isto, pra ninguem pegar arquivo velho do cache)
+const CFG={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":2117924,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const $=i=>document.getElementById(i),capa=$('capa'),txt=$('txt'),barra=$('barra').firstElementChild;
+function erro(m){capa.hidden=false;$('barra').hidden=true;txt.textContent=m;$('de_novo').hidden=false}
+$('de_novo').onclick=()=>location.reload();
+if(/FBAN|FBAV|Instagram|Line\/|TikTok|Discord|; wv\)/i.test(navigator.userAgent))$('aviso').textContent='Se travar aqui, toque em ⋮ e escolha "Abrir no navegador" (Chrome ou Safari).';
+// celular: nao deixa a tela apagar no meio da partida
+if('wakeLock' in navigator){let l=null;const pede=async()=>{try{if(!l||l.released)l=await navigator.wakeLock.request('screen')}catch(e){}};addEventListener('pointerdown',pede)}
+function comeca(){
+  let gl=null;try{gl=document.createElement('canvas').getContext('webgl2')}catch(e){}
+  if(typeof WebAssembly!=='object')return erro('Este navegador é antigo demais pro jogo.\nAtualize, ou use o Chrome, o Edge ou o Firefox.');
+  if(!gl)return erro('Este navegador está sem aceleração de vídeo (WebGL 2).\nUse o Chrome, o Edge ou o Firefox atualizado. Se já estiver nele, ligue a "aceleração gráfica" nas configurações.');
+  const lose=gl.getExtension('WEBGL_lose_context');if(lose)lose.loseContext();
+  CFG.executable=V+'index';CFG.mainPack=V+'index.pck';
+  const s=CFG.fileSizes||{};CFG.fileSizes={};for(const k in s)CFG.fileSizes[V+k]=s[k];
+  const mb=x=>(x/1048576).toFixed(0);
+  const engine=new Engine(CFG);
+  engine.startGame({onProgress:(a,t)=>{if(a>0&&t>0){const p=Math.min(1,a/t);barra.style.width=(p*100)+'%';txt.textContent=p<1?'Baixando o jogo... '+Math.floor(p*100)+'%':'Abrindo...'}}})
+  .then(()=>{capa.hidden=true;$('canvas').focus()},e=>{console.error(e);erro('Não consegui carregar o jogo.\n'+(navigator.onLine===false?'Você está sem internet.':'Recarregue a página. Se continuar, tente outro navegador.')+'\n('+String(e&&e.message||e).slice(0,140)+')')});
+}
+const j=document.createElement('script');j.src=V+'index.js';j.onload=comeca;j.onerror=()=>erro('Não consegui baixar o jogo. Confira a internet e tente de novo.');document.body.appendChild(j);
+</script>
+</body>
+</html>
+
