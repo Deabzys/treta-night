@@ -49,8 +49,8 @@ w.onmessage=()=>{if(document.hidden||performance.now()-last>300){const l=[...q.v
 })();
 </script>
 <script>
-const V='vc9edbba6c4/';   // pasta da versao (a publicacao troca isto, pra ninguem pegar arquivo velho do cache)
-const CFG={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":2118244,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const V='vfc2786a247/';   // pasta da versao (a publicacao troca isto, pra ninguem pegar arquivo velho do cache)
+const CFG={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":9851660,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const $=i=>document.getElementById(i),capa=$('capa'),txt=$('txt'),barra=$('barra').firstElementChild;
 function erro(m){capa.hidden=false;$('barra').hidden=true;txt.textContent=m;$('de_novo').hidden=false}
 $('de_novo').onclick=()=>location.reload();
@@ -60,7 +60,9 @@ if('wakeLock' in navigator){let l=null;const pede=async()=>{try{if(!l||l.release
 function comeca(){
   let gl=null;try{gl=document.createElement('canvas').getContext('webgl2')}catch(e){}
   if(typeof WebAssembly!=='object')return erro('Este navegador é antigo demais pro jogo.\nAtualize, ou use o Chrome, o Edge ou o Firefox.');
-  if(!gl)return erro('Este navegador está sem aceleração de vídeo (WebGL 2).\nUse o Chrome, o Edge ou o Firefox atualizado. Se já estiver nele, ligue a "aceleração gráfica" nas configurações.');
+  if(!gl)return erro('Este navegador não conseguiu abrir o 3D.\nTente nesta ordem: 1) abrir no Edge ou no Firefox; 2) fechar e abrir o navegador; 3) abrir pelo celular.\nVocê não precisa de placa de vídeo: o jogo tem um modo leve.');
+  // qual placa esta desenhando: sem aceleracao, o jogo ja abre no modo leve em vez de travar
+  try{const x=gl.getExtension('WEBGL_debug_renderer_info');window.TRETA_GPU=String(gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')}catch(e){}
   const lose=gl.getExtension('WEBGL_lose_context');if(lose)lose.loseContext();
   CFG.executable=V+'index';CFG.mainPack=V+'index.pck';
   const s=CFG.fileSizes||{};CFG.fileSizes={};for(const k in s)CFG.fileSizes[V+k]=s[k];
@@ -69,6 +71,16 @@ function comeca(){
   engine.startGame({onProgress:(a,t)=>{if(a>0&&t>0){const p=Math.min(1,a/t);barra.style.width=(p*100)+'%';txt.textContent=p<1?'Baixando o jogo... '+Math.floor(p*100)+'%':'Abrindo...'}}})
   .then(()=>{capa.hidden=true;$('canvas').focus()},e=>{console.error(e);erro('Não consegui carregar o jogo.\n'+(navigator.onLine===false?'Você está sem internet.':'Recarregue a página. Se continuar, tente outro navegador.')+'\n('+String(e&&e.message||e).slice(0,140)+')')});
 }
+// Primeira abertura mais rapida: o motor compila, de cada efeito, uma versao "com todas as luzes e lightmap" que
+// este jogo nunca desenha (nao ha lightmap em cena nenhuma). No Windows ela leva 1 a 3 s CADA. Aqui essa versao
+// sai sem as luzes, que compila na hora. As versoes usadas de verdade tem DISABLE_LIGHTMAP e passam intactas.
+try{const P=WebGL2RenderingContext.prototype,o=P.shaderSource;P.shaderSource=function(s,x){
+  if(x.includes('#define BASE_PASS\n')&&!x.includes('#define DISABLE_LIGHTMAP\n'))x=x.replace('#define BASE_PASS\n','#define BASE_PASS\n'+['LIGHTMAP','LIGHT_DIRECTIONAL','LIGHT_OMNI','LIGHT_SPOT','LIGHT_AREA'].map(k=>'#define DISABLE_'+k+'\n').join(''));
+  return o.call(this,s,x)}}catch(e){}
+// teto de resolucao: o jogo pede menos pixels quando o aparelho nao aguenta (a tela continua do mesmo tamanho)
+{const d=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),real=()=>d&&d.get?d.get.call(window):1;let teto=2;
+try{Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>Math.min(real(),teto)});
+window.tretaResolucao=t=>{if(Math.abs(t-teto)>.01){teto=t;dispatchEvent(new Event('resize'))}}}catch(e){}}
 const j=document.createElement('script');j.src=V+'index.js';j.onload=comeca;j.onerror=()=>erro('Não consegui baixar o jogo. Confira a internet e tente de novo.');document.body.appendChild(j);
 </script>
 </body>

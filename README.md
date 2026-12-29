@@ -1,6 +1,6 @@
 # TRETA NIGHT
 
-Party game 2.5D online pra 2 a 10 pessoas, no navegador do PC ou do celular.
+Party game online pra 2 a 10 pessoas, no navegador do PC ou do celular: doze minigames, de futebol a terror em primeira pessoa.
 
 **Jogar: https://deabzys.github.io/treta-night/**
 
